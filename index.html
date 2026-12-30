@@ -1,0 +1,1994 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Resume Builder — Zero-Hallucination Career Tailor</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #F8FAFC;
+      color: #0F172A;
+    }
+    .tab-active {
+      color: #3730A3;
+      border-bottom: 2px solid #3730A3;
+      font-weight: 600;
+    }
+    .tab-inactive {
+      color: #64748B;
+      border-bottom: 2px solid transparent;
+    }
+    .tab-inactive:hover {
+      color: #0F172A;
+    }
+    @media print {
+      body { background: #FFFFFF !important; }
+      .no-print { display: none !important; }
+      .print-only { display: block !important; }
+      .print-clean {
+        box-shadow: none !important;
+        border: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      @page { margin: 0.55in; }
+    }
+    .print-only { display: none; }
+    .toast {
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+
+  <!-- Header & Navigation -->
+  <header class="no-print sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6">
+      <div class="flex items-center justify-between h-14 gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-lg bg-indigo-700 text-white flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-sm sm:text-base font-bold text-slate-900 truncate leading-tight">My Resume Builder</h1>
+            <p class="hidden sm:block text-[11px] text-slate-500 leading-tight">Zero-hallucination master profile &amp; job tailor</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="btnLoadDemo" type="button" class="text-xs font-medium px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition">
+            Load Demo
+          </button>
+          <button id="btnExportJson" type="button" class="hidden sm:inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">
+            Export JSON
+          </button>
+          <label class="hidden sm:inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition cursor-pointer">
+            Import JSON
+            <input id="inputImportJson" type="file" accept=".json,application/json" class="hidden" />
+          </label>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <nav class="flex items-center gap-1 sm:gap-6 overflow-x-auto -mb-px text-xs sm:text-sm" aria-label="Workspace Tabs">
+        <button data-tab="profile" type="button" class="tab-btn tab-active py-2.5 px-2 whitespace-nowrap flex items-center gap-1.5">
+          <span>1. Master Profile</span>
+          <span id="badgeProfileCount" class="text-[11px] px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600 font-medium">0</span>
+        </button>
+        <button data-tab="job" type="button" class="tab-btn tab-inactive py-2.5 px-2 whitespace-nowrap flex items-center gap-1.5">
+          <span>2. Tailor to Job</span>
+          <span id="badgeMatchScore" class="hidden text-[11px] px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-medium">0%</span>
+        </button>
+        <button data-tab="output" type="button" class="tab-btn tab-inactive py-2.5 px-2 whitespace-nowrap">
+          3. Output &amp; Diff
+        </button>
+        <button data-tab="saved" type="button" class="tab-btn tab-inactive py-2.5 px-2 whitespace-nowrap flex items-center gap-1.5">
+          <span>Saved Apps</span>
+          <span id="badgeSavedCount" class="text-[11px] px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600 font-medium">0</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6">
+
+    <!-- TAB 1: MASTER PROFILE -->
+    <section id="tab-profile" class="space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white border border-slate-200 rounded-xl p-4 sm:p-5">
+        <div>
+          <h2 class="text-base font-semibold text-slate-900">Your Master Career Vault</h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Store every verified role, metric, skill, and certification once. Everything saves locally in your browser.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <label class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-lg bg-indigo-700 text-white hover:bg-indigo-800 transition cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            Upload Resume
+            <input id="inputQuickUploadResume" type="file" accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown" class="hidden" />
+          </label>
+          <button id="btnOpenImportModal" type="button" class="text-xs font-medium px-3 py-2 rounded-lg bg-slate-900 text-white hover:bg-slate-800 transition">
+            Paste Base Resume
+          </button>
+          <button id="btnClearProfile" type="button" class="text-xs font-medium px-3 py-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-red-50 hover:text-red-700 hover:border-red-200 transition">
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- Basics -->
+      <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5">
+        <h3 class="text-sm font-semibold text-slate-900 mb-3">Contact &amp; Headline</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1" for="fieldFullName">Full Name</label>
+            <input id="fieldFullName" type="text" placeholder="Jane Doe" class="profile-input w-full text-sm px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1" for="fieldHeadline">Target Headline</label>
+            <input id="fieldHeadline" type="text" placeholder="Senior Editor &amp; Product Specialist" class="profile-input w-full text-sm px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1" for="fieldLocation">Location</label>
+            <input id="fieldLocation" type="text" placeholder="City, Country" class="profile-input w-full text-sm px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1" for="fieldEmail">Email</label>
+            <input id="fieldEmail" type="email" placeholder="you@example.com" class="profile-input w-full text-sm px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1" for="fieldPhone">Phone</label>
+            <input id="fieldPhone" type="text" placeholder="+91 ..." class="profile-input w-full text-sm px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1" for="fieldLinks">LinkedIn / Portfolio</label>
+            <input id="fieldLinks" type="text" placeholder="linkedin.com/in/..." class="profile-input w-full text-sm px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+          </div>
+        </div>
+        <div class="mt-3">
+          <label class="block text-xs font-medium text-slate-600 mb-1" for="fieldBaseSummary">Base Professional Summary</label>
+          <textarea id="fieldBaseSummary" rows="2" placeholder="A concise 2-sentence overview of your core experience and strengths..." class="profile-input w-full text-sm px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"></textarea>
+        </div>
+      </div>
+
+      <!-- Certifications Vault (Iterative) -->
+      <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div>
+            <h3 class="text-sm font-semibold text-slate-900">Certifications &amp; Credentials</h3>
+            <p class="text-xs text-slate-500">Add new certifications iteratively as you earn them—the tailor engine pulls only relevant ones per job.</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2 mb-3">
+          <input id="certName" type="text" placeholder="Certification title (e.g. AI Product Management)" class="lg:col-span-4 text-sm px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+          <input id="certIssuer" type="text" placeholder="Issuer (e.g. Coursera)" class="lg:col-span-2 text-sm px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+          <input id="certDate" type="text" placeholder="Date (e.g. Dec 2026)" class="lg:col-span-2 text-sm px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+          <input id="certSkills" type="text" placeholder="Skills covered (comma-separated)" class="lg:col-span-3 text-sm px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+          <button id="btnAddCert" type="button" class="lg:col-span-1 text-sm font-medium px-3 py-2 rounded-lg bg-indigo-700 text-white hover:bg-indigo-800 transition">Add</button>
+        </div>
+        <div id="certList" class="space-y-2"></div>
+      </div>
+
+      <!-- Experience Entries -->
+      <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div>
+            <h3 class="text-sm font-semibold text-slate-900">Experience &amp; Projects</h3>
+            <p class="text-xs text-slate-500">Add one achievement per line. Only facts stored here can ever appear in tailored outputs.</p>
+          </div>
+          <button id="btnAddExp" type="button" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-indigo-700 text-white hover:bg-indigo-800 transition shrink-0">
+            + Add Role
+          </button>
+        </div>
+        <div id="expList" class="space-y-4"></div>
+      </div>
+
+      <!-- Skills Bank -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5">
+          <h3 class="text-sm font-semibold text-slate-900 mb-1">Skills &amp; Tools Bank</h3>
+          <p class="text-xs text-slate-500 mb-3">Comma-separated or press Enter to add.</p>
+          <div class="flex gap-2 mb-3">
+            <input id="skillInput" type="text" placeholder="e.g. SQL, Prompt Engineering, Stakeholder Management" class="flex-1 text-sm px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+            <button id="btnAddSkill" type="button" class="text-sm font-medium px-3 py-2 rounded-lg bg-slate-900 text-white hover:bg-slate-800 transition">Add</button>
+          </div>
+          <div id="skillTags" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5">
+          <h3 class="text-sm font-semibold text-slate-900 mb-1">Education</h3>
+          <p class="text-xs text-slate-500 mb-3">Add degrees or diplomas.</p>
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 mb-3">
+            <input id="eduDegree" type="text" placeholder="Degree / Program" class="sm:col-span-5 text-sm px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+            <input id="eduSchool" type="text" placeholder="Institution" class="sm:col-span-4 text-sm px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+            <input id="eduYear" type="text" placeholder="Year" class="sm:col-span-2 text-sm px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+            <button id="btnAddEdu" type="button" class="sm:col-span-1 text-sm font-medium px-2 py-2 rounded-lg bg-slate-900 text-white hover:bg-slate-800 transition">+</button>
+          </div>
+          <div id="eduList" class="space-y-2"></div>
+        </div>
+      </div>
+
+      <div class="flex justify-end">
+        <button id="btnGoToJob" type="button" class="text-sm font-medium px-5 py-2.5 rounded-lg bg-indigo-700 text-white hover:bg-indigo-800 transition">
+          Continue to Job Targeting &rarr;
+        </button>
+      </div>
+    </section>
+
+    <!-- TAB 2: TAILOR TO JOB -->
+    <section id="tab-job" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Left: Job Input -->
+        <div class="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-4">
+          <div>
+            <h2 class="text-base font-semibold text-slate-900">Target Job Posting</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Save the link for tracking and paste the job description text for reliable analysis (login-walled boards like LinkedIn/Workday block automated scraping).</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1" for="jobCompany">Company Name</label>
+              <input id="jobCompany" type="text" placeholder="e.g. Acme Labs" class="w-full text-sm px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1" for="jobRole">Role Title</label>
+              <input id="jobRole" type="text" placeholder="e.g. Associate AI Product Manager" class="w-full text-sm px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1" for="jobUrl">Job Posting URL (optional)</label>
+            <input id="jobUrl" type="url" placeholder="https://..." class="w-full text-sm px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1" for="jobDescription">Job Description Text</label>
+            <textarea id="jobDescription" rows="11" placeholder="Paste the full responsibilities, requirements, and preferred qualifications here..." class="w-full text-sm px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"></textarea>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <div class="flex items-center gap-2 text-xs text-slate-600">
+              <label for="selectMaxBullets">Bullets per role:</label>
+              <select id="selectMaxBullets" class="px-2 py-1 rounded border border-slate-200 bg-white text-xs">
+                <option value="2">2 (Compact)</option>
+                <option value="3" selected>3 (Balanced)</option>
+                <option value="4">4 (Detailed)</option>
+                <option value="99">All</option>
+              </select>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="btnAnalyzeJob" type="button" class="text-sm font-medium px-4 py-2 rounded-lg bg-slate-900 text-white hover:bg-slate-800 transition">
+                Analyze Match
+              </button>
+              <button id="btnGenerateTailored" type="button" class="text-sm font-medium px-4 py-2 rounded-lg bg-indigo-700 text-white hover:bg-indigo-800 transition">
+                Generate Tailored Pack &rarr;
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Live Keyword & Gap Report -->
+        <div class="lg:col-span-5 space-y-4">
+          <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-semibold text-slate-900">Keyword &amp; Gap Report</h3>
+              <span id="matchScoreLabel" class="text-lg font-bold text-slate-400">—</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden mb-4">
+              <div id="matchScoreBar" class="h-full bg-indigo-600 transition-all duration-300" style="width: 0%"></div>
+            </div>
+
+            <div class="space-y-4">
+              <div>
+                <h4 class="text-xs font-semibold uppercase tracking-wide text-emerald-700 mb-2 flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                  Verified Matches (<span id="countMatched">0</span>)
+                </h4>
+                <div id="listMatched" class="flex flex-wrap gap-1.5 text-xs text-slate-500">
+                  Run analysis after adding your profile and a job description.
+                </div>
+              </div>
+
+              <div>
+                <h4 class="text-xs font-semibold uppercase tracking-wide text-amber-700 mb-2 flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                  Honest Gaps — Not in Profile (<span id="countGaps">0</span>)
+                </h4>
+                <div id="listGaps" class="flex flex-wrap gap-1.5 text-xs text-slate-500">
+                  Missing requirements will be flagged here instead of hallucinated into your resume.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-indigo-50/70 border border-indigo-100 rounded-xl p-4">
+            <h3 class="text-xs font-semibold text-indigo-900 uppercase tracking-wide mb-1.5">Zero-Hallucination Rule</h3>
+            <p class="text-xs text-indigo-900/80 leading-relaxed">
+              The tailoring engine strictly selects, re-ranks, and frames items already stored in your Master Profile and Certifications Vault. It never invents numbers, employers, or tools.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: OUTPUT & DIFF -->
+    <section id="tab-output" class="hidden space-y-5">
+      <div class="no-print flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white border border-slate-200 rounded-xl p-4">
+        <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-lg self-start">
+          <button data-subview="resume" type="button" class="subview-btn px-3 py-1.5 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-sm">Resume</button>
+          <button data-subview="cover" type="button" class="subview-btn px-3 py-1.5 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900">Cover Letter</button>
+          <button data-subview="note" type="button" class="subview-btn px-3 py-1.5 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900">Tailored Note</button>
+          <button data-subview="diff" type="button" class="subview-btn px-3 py-1.5 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900">Diff View</button>
+          <button data-subview="prompt" type="button" class="subview-btn px-3 py-1.5 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900">LLM Polish Prompt</button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btnSaveApplication" type="button" class="text-xs font-medium px-3 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition">
+            Save App
+          </button>
+          <button id="btnCopyResume" type="button" class="text-xs font-medium px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">
+            Copy Resume
+          </button>
+          <button id="btnDownloadMd" type="button" class="text-xs font-medium px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">
+            Download .md
+          </button>
+          <button id="btnPrintPdf" type="button" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-slate-900 text-white hover:bg-slate-800 transition">
+            Print / Save PDF
+          </button>
+        </div>
+      </div>
+
+      <!-- Subview: Tailored Resume -->
+      <div id="subview-resume" class="max-w-4xl mx-auto space-y-4">
+        <div class="no-print bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-xs sm:text-sm font-semibold text-slate-900">Edit Tailored Resume via Command</h3>
+              <p class="text-[11px] text-slate-500">Supports chaining <code class="px-1 py-0.5 bg-slate-100 rounded text-slate-700">Add '...' under Experience/Skills/Certifications/Summary</code>, <code class="px-1 py-0.5 bg-slate-100 rounded text-slate-700">Remove '...'</code>, and <code class="px-1 py-0.5 bg-slate-100 rounded text-slate-700">Replace '...' with '...'</code>.</p>
+            </div>
+            <button id="btnUndoResumeEdit" type="button" disabled class="text-xs font-medium px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition shrink-0">
+              Undo
+            </button>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <textarea id="resumeEditCommand" rows="2" placeholder="Example: Add 'Create and own AI tools and agents to make the newsroom seamless' under Experience and remove 'Send multiple push notifications a day to thousands of readers'" class="flex-1 text-xs sm:text-sm px-3 py-2 rounded-lg border border-slate-200 bg-slate-50/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"></textarea>
+            <button id="btnApplyResumeEdit" type="button" class="text-xs sm:text-sm font-medium px-4 py-2 rounded-lg bg-indigo-700 text-white hover:bg-indigo-800 transition shrink-0 self-stretch sm:self-end">
+              Apply Edit
+            </button>
+          </div>
+          <div id="resumeEditLog" class="hidden text-xs rounded-lg px-3 py-2 border"></div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl p-6 sm:p-10 shadow-sm print-clean">
+          <div id="resumePreview" class="text-slate-800 space-y-5">
+            <p class="text-sm text-slate-500">Click "Generate Tailored Pack" in Tab 2 to render your tailored resume.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Subview: Cover Letter -->
+      <div id="subview-cover" class="hidden max-w-4xl mx-auto space-y-3">
+        <div class="no-print flex items-center justify-between">
+          <p class="text-xs text-slate-500">Edit directly before copying or printing. Generated strictly from your verified profile and the job description.</p>
+          <button id="btnCopyCover" type="button" class="text-xs font-medium px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50">Copy Text</button>
+        </div>
+        <textarea id="coverLetterText" rows="16" class="w-full bg-white border border-slate-200 rounded-xl p-5 sm:p-7 text-sm leading-relaxed text-slate-800 shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 print-clean"></textarea>
+      </div>
+
+      <!-- Subview: Tailored Note (for Founder) -->
+      <div id="subview-note" class="hidden max-w-4xl mx-auto space-y-3">
+        <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-semibold text-slate-900">Tailored Note for the Founder</h3>
+              <p class="text-xs text-slate-500">Short, direct intro built strictly from your verified profile—ideal for Wellfound, YC Work at a Startup, email, or LinkedIn DMs.</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <select id="selectNoteTone" class="text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700">
+                <option value="direct">Concise &amp; Direct</option>
+                <option value="builder">Product / Builder</option>
+                <option value="warm">Warm &amp; Curious</option>
+              </select>
+              <button id="btnCopyNote" type="button" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-indigo-700 text-white hover:bg-indigo-800 transition">Copy Note</button>
+            </div>
+          </div>
+          <textarea id="founderNoteText" rows="8" placeholder="Generate a tailored pack in Tab 2 to draft a short note for the founder..." class="w-full bg-slate-50/70 border border-slate-200 rounded-xl p-4 text-sm leading-relaxed text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30"></textarea>
+          <div class="flex items-center justify-between text-[11px] text-slate-500">
+            <span id="founderNoteCounter">0 words · 0 characters</span>
+            <span>Aim for 60–110 words for founder messages</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Subview: Diff View -->
+      <div id="subview-diff" class="hidden max-w-5xl mx-auto space-y-4">
+        <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-6">
+          <h3 class="text-sm font-semibold text-slate-900 mb-1">Master Profile vs. Tailored Selection</h3>
+          <p class="text-xs text-slate-500 mb-4">Audit every bullet and certification that was prioritized, included, or trimmed for this specific role.</p>
+          <div id="diffContainer" class="space-y-4 text-sm"></div>
+        </div>
+      </div>
+
+      <!-- Subview: LLM Polish Prompt -->
+      <div id="subview-prompt" class="hidden max-w-4xl mx-auto space-y-3">
+        <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-sm font-semibold text-slate-900">Strict Zero-Hallucination LLM Prompt</h3>
+              <p class="text-xs text-slate-500">Copy this into Gemini, Claude, or ChatGPT for a final phrasing polish without inventing facts.</p>
+            </div>
+            <button id="btnCopyPrompt" type="button" class="text-xs font-medium px-3 py-2 rounded-lg bg-indigo-700 text-white hover:bg-indigo-800 transition shrink-0">
+              Copy Prompt
+            </button>
+          </div>
+          <textarea id="llmPromptText" readonly rows="16" class="w-full font-mono text-xs bg-slate-50 border border-slate-200 rounded-lg p-3.5 text-slate-700 leading-relaxed focus:outline-none"></textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: SAVED APPS -->
+    <section id="tab-saved" class="hidden space-y-4">
+      <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5">
+        <h2 class="text-base font-semibold text-slate-900">Saved Tailored Applications</h2>
+        <p class="text-xs text-slate-500 mt-0.5">Reload any saved application to inspect its cover letter, match score, or update its status.</p>
+        <div id="savedAppsList" class="mt-4 space-y-2.5"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Upload / Paste Resume Modal -->
+  <div id="importModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-2xl w-full p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-semibold text-slate-900">Upload or Paste Your Base Resume</h3>
+        <button id="btnCloseImportModal" type="button" class="text-slate-400 hover:text-slate-700 p-1">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div id="resumeDropZone" class="border-2 border-dashed border-slate-300 rounded-xl p-5 text-center bg-slate-50/70 hover:border-indigo-400 hover:bg-indigo-50/40 transition cursor-pointer">
+        <input id="inputModalUploadResume" type="file" accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown" class="hidden" />
+        <div class="flex flex-col items-center gap-1.5">
+          <svg class="w-7 h-7 text-indigo-600" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+          </svg>
+          <p class="text-xs sm:text-sm font-medium text-slate-800">Drop your resume here, or <span class="text-indigo-700 underline">browse files</span></p>
+          <p class="text-[11px] text-slate-500">Supports PDF, DOCX, TXT, and MD — processed locally in your browser</p>
+          <p id="uploadStatusMsg" class="hidden text-xs font-medium mt-1 px-2.5 py-1 rounded-full"></p>
+        </div>
+      </div>
+      <div>
+        <label class="block text-[11px] font-medium text-slate-500 mb-1" for="rawResumeInput">Extracted / Pasted Resume Text (review or edit before parsing)</label>
+        <textarea id="rawResumeInput" rows="8" placeholder="Upload a file above or paste full resume text here..." class="w-full text-sm px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"></textarea>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button id="btnCancelImport" type="button" class="text-xs font-medium px-3.5 py-2 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50">Cancel</button>
+        <button id="btnParseResume" type="button" class="text-xs font-medium px-4 py-2 rounded-lg bg-indigo-700 text-white hover:bg-indigo-800">Parse into Master Profile</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-lg shadow-lg no-print"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY_PROFILE = 'resume_studio_profile_v1';
+      const STORAGE_KEY_APPS = 'resume_studio_apps_v1';
+
+      const STOPWORDS = new Set([
+        'about','above','across','after','again','against','along','already','also','among','and','another','any','are','around','as','at','back','be','because','been','before','being','below','between','both','build','built','but','by','can','come','company','could','day','days','deep','degree','deliver','description','do','does','doing','done','during','each','either','else','ensure','etc','even','ever','every','experience','experienced','fast','field','find','first','for','from','full','get','give','good','great','have','having','help','here','high','highly','how','ideal','if','impact','in','include','including','into','is','it','its','job','join','just','keep','key','kind','know','large','level','like','looking','make','many','may','me','more','most','must','my','need','new','next','not','now','of','off','on','once','one','only','open','or','other','our','out','over','own','part','passionate','people','per','plus','position','preferred','qualifications','related','remote','required','requirements','responsibilities','responsible','role','same','see','seeking','several','should','since','skills','so','some','strong','such','take','team','teams','than','that','the','their','them','then','there','these','they','things','this','those','through','time','to','together','too','under','until','up','us','use','used','using','very','via','want','was','we','well','were','what','when','where','which','while','who','will','with','within','without','work','working','works','world','would','years','you','your'
+      ]);
+
+      const DOMAIN_PHRASES = [
+        'product management', 'ai product management', 'prompt engineering', 'llm evaluation',
+        'rag', 'retrieval augmented generation', 'user research', 'go to market', 'roadmap',
+        'stakeholder management', 'a/b testing', 'data analysis', 'sql', 'python', 'javascript',
+        'typescript', 'react', 'node.js', 'api integration', 'rest api', 'machine learning',
+        'natural language processing', 'nlp', 'copyediting', 'proofreading', 'style guide',
+        'content strategy', 'technical writing', 'editorial', 'seo', 'analytics', 'kpi',
+        'okr', 'agile', 'scrum', 'jira', 'figma', 'notion', 'excel', 'tableau', 'power bi',
+        'cross-functional', 'project management', 'ux design', 'customer discovery',
+        'prioritization', 'metrics', 'storytelling', 'scientific editing', 'fact-checking',
+        'generative ai', 'evaluation framework', 'fine-tuning', 'product strategy',
+        'competitive analysis', 'market research', 'communication', 'headline editing',
+        'qa', 'quality assurance', 'automation', 'workflow optimization'
+      ];
+
+      function uid() {
+        return 'id_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+      }
+
+      function createEmptyProfile() {
+        return {
+          fullName: '',
+          headline: '',
+          location: '',
+          email: '',
+          phone: '',
+          links: '',
+          summary: '',
+          certifications: [],
+          experiences: [],
+          skills: [],
+          education: []
+        };
+      }
+
+      let state = {
+        profile: createEmptyProfile(),
+        savedApps: [],
+        lastAnalysis: null,
+        activeTab: 'profile',
+        activeSubview: 'resume',
+        editHistory: []
+      };
+
+      function safeLoad(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch (e) {
+          return fallback;
+        }
+      }
+
+      function safeSave(key, value) {
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
+        } catch (e) {
+          // Storage blocked or full
+        }
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('opacity-0', 'translate-y-2');
+        el.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => {
+          el.classList.add('opacity-0', 'translate-y-2');
+          el.classList.remove('opacity-100', 'translate-y-0');
+        }, 2600);
+      }
+
+      function copyText(text, successMsg) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(() => fallbackCopy(text, successMsg));
+        } else {
+          fallbackCopy(text, successMsg);
+        }
+      }
+
+      function fallbackCopy(text, successMsg) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast(successMsg);
+        } catch (e) {
+          showToast('Copy failed — select manually');
+        }
+        document.body.removeChild(ta);
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // Persist & update counts
+      function saveState() {
+        safeSave(STORAGE_KEY_PROFILE, state.profile);
+        safeSave(STORAGE_KEY_APPS, state.savedApps);
+        updateBadges();
+      }
+
+      function updateBadges() {
+        const count =
+          state.profile.experiences.length +
+          state.profile.certifications.length +
+          state.profile.skills.length;
+        document.getElementById('badgeProfileCount').textContent = count;
+        document.getElementById('badgeSavedCount').textContent = state.savedApps.length;
+
+        const matchBadge = document.getElementById('badgeMatchScore');
+        if (state.lastAnalysis) {
+          matchBadge.classList.remove('hidden');
+          matchBadge.textContent = state.lastAnalysis.score + '%';
+        } else {
+          matchBadge.classList.add('hidden');
+        }
+      }
+
+      // Tab Switching
+      function switchTab(tabName) {
+        state.activeTab = tabName;
+        ['profile', 'job', 'output', 'saved'].forEach(t => {
+          document.getElementById('tab-' + t).classList.toggle('hidden', t !== tabName);
+        });
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          const isActive = btn.dataset.tab === tabName;
+          btn.classList.toggle('tab-active', isActive);
+          btn.classList.toggle('tab-inactive', !isActive);
+        });
+        if (tabName === 'saved') renderSavedApps();
+      }
+
+      function switchSubview(name) {
+        state.activeSubview = name;
+        ['resume', 'cover', 'note', 'diff', 'prompt'].forEach(v => {
+          document.getElementById('subview-' + v).classList.toggle('hidden', v !== name);
+        });
+        document.querySelectorAll('.subview-btn').forEach(btn => {
+          const active = btn.dataset.subview === name;
+          btn.className = active
+            ? 'subview-btn px-3 py-1.5 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-sm'
+            : 'subview-btn px-3 py-1.5 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900';
+        });
+      }
+
+      // Render Master Profile
+      function renderProfile() {
+        const p = state.profile;
+        document.getElementById('fieldFullName').value = p.fullName || '';
+        document.getElementById('fieldHeadline').value = p.headline || '';
+        document.getElementById('fieldLocation').value = p.location || '';
+        document.getElementById('fieldEmail').value = p.email || '';
+        document.getElementById('fieldPhone').value = p.phone || '';
+        document.getElementById('fieldLinks').value = p.links || '';
+        document.getElementById('fieldBaseSummary').value = p.summary || '';
+
+        // Certifications
+        const certList = document.getElementById('certList');
+        if (!p.certifications.length) {
+          certList.innerHTML = '<p class="text-xs text-slate-400 italic py-1">No certifications added yet.</p>';
+        } else {
+          certList.innerHTML = p.certifications.map(c => `
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-3 py-2.5 rounded-lg border border-slate-200 bg-slate-50/70">
+              <div class="min-w-0">
+                <div class="text-sm font-medium text-slate-900">${escapeHtml(c.name)}</div>
+                <div class="text-xs text-slate-500">
+                  ${escapeHtml(c.issuer || 'Issuer not specified')}${c.date ? ' · ' + escapeHtml(c.date) : ''}
+                  ${c.skills ? ' · <span class="text-indigo-700">' + escapeHtml(c.skills) + '</span>' : ''}
+                </div>
+              </div>
+              <button data-remove-cert="${c.id}" type="button" class="text-xs text-slate-400 hover:text-red-600 self-end sm:self-center px-2 py-1">Remove</button>
+            </div>
+          `).join('');
+        }
+
+        // Experiences
+        const expList = document.getElementById('expList');
+        if (!p.experiences.length) {
+          expList.innerHTML = '<p class="text-xs text-slate-400 italic py-2">No roles added yet. Click "+ Add Role" or paste your base resume above.</p>';
+        } else {
+          expList.innerHTML = p.experiences.map((exp, idx) => `
+            <div class="border border-slate-200 rounded-xl p-3.5 bg-slate-50/50 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Role ${idx + 1}</span>
+                <button data-remove-exp="${exp.id}" type="button" class="text-xs text-slate-400 hover:text-red-600">Remove</button>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <input data-exp-field="title" data-exp-id="${exp.id}" type="text" value="${escapeHtml(exp.title)}" placeholder="Role Title" class="exp-input text-sm px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+                <input data-exp-field="company" data-exp-id="${exp.id}" type="text" value="${escapeHtml(exp.company)}" placeholder="Company / Organization" class="exp-input text-sm px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+                <input data-exp-field="dates" data-exp-id="${exp.id}" type="text" value="${escapeHtml(exp.dates)}" placeholder="Dates (e.g. 2023 – Present)" class="exp-input text-sm px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-medium text-slate-500 mb-1">Achievements / Responsibilities (one per line)</label>
+                <textarea data-exp-field="bullets" data-exp-id="${exp.id}" rows="3" placeholder="Edited 40+ academic manuscripts per month with strict adherence to style guides..." class="exp-input w-full text-sm px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30">${escapeHtml((exp.bullets || []).join('\n'))}</textarea>
+              </div>
+            </div>
+          `).join('');
+        }
+
+        // Skills
+        const skillTags = document.getElementById('skillTags');
+        if (!p.skills.length) {
+          skillTags.innerHTML = '<span class="text-xs text-slate-400 italic">No skills added yet.</span>';
+        } else {
+          skillTags.innerHTML = p.skills.map(s => `
+            <span class="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-100">
+              ${escapeHtml(s)}
+              <button data-remove-skill="${escapeHtml(s)}" type="button" class="text-indigo-400 hover:text-red-600 leading-none">&times;</button>
+            </span>
+          `).join('');
+        }
+
+        // Education
+        const eduList = document.getElementById('eduList');
+        if (!p.education.length) {
+          eduList.innerHTML = '<p class="text-xs text-slate-400 italic">No education added yet.</p>';
+        } else {
+          eduList.innerHTML = p.education.map(ed => `
+            <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-slate-200 bg-slate-50/70">
+              <div>
+                <div class="text-sm font-medium text-slate-900">${escapeHtml(ed.degree)}</div>
+                <div class="text-xs text-slate-500">${escapeHtml(ed.school)}${ed.year ? ' · ' + escapeHtml(ed.year) : ''}</div>
+              </div>
+              <button data-remove-edu="${ed.id}" type="button" class="text-xs text-slate-400 hover:text-red-600">Remove</button>
+            </div>
+          `).join('');
+        }
+
+        updateBadges();
+      }
+
+      // Keyword extraction & matching
+      function extractJobKeywords(jdText) {
+        const lower = jdText.toLowerCase();
+        const found = [];
+        const seen = new Set();
+
+        DOMAIN_PHRASES.forEach(phrase => {
+          const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          const re = new RegExp('(?:^|[^a-z0-9])' + escaped + '(?:$|[^a-z0-9])', 'i');
+          if (re.test(lower) && !seen.has(phrase)) {
+            seen.add(phrase);
+            found.push(phrase);
+          }
+        });
+
+        // Frequency-based single technical/domain words
+        const freq = {};
+        const tokens = lower.match(/\b[a-z][a-z0-9+#.-]{2,}\b/g) || [];
+        tokens.forEach(tok => {
+          const clean = tok.replace(/[.,-]+$/, '');
+          if (clean.length < 3 || STOPWORDS.has(clean) || /^\d+$/.test(clean)) return;
+          if (seen.has(clean)) return;
+          // Skip if already part of a matched phrase
+          const inPhrase = found.some(ph => ph.split(/\s+/).includes(clean));
+          if (inPhrase) return;
+          freq[clean] = (freq[clean] || 0) + 1;
+        });
+
+        const extras = Object.entries(freq)
+          .filter(([, count]) => count >= 2)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 12)
+          .map(([word]) => word);
+
+        return [...found, ...extras].slice(0, 26);
+      }
+
+      function buildProfileCorpus() {
+        const p = state.profile;
+        const skillText = p.skills.join(' ').toLowerCase();
+        const certText = p.certifications.map(c => `${c.name} ${c.issuer} ${c.skills}`).join(' ').toLowerCase();
+        const expText = p.experiences.map(e => `${e.title} ${e.company} ${(e.bullets || []).join(' ')}`).join(' ').toLowerCase();
+        const summaryText = `${p.headline} ${p.summary}`.toLowerCase();
+        const allText = `${summaryText} ${skillText} ${certText} ${expText}`;
+        return { skillText, certText, expText, summaryText, allText };
+      }
+
+      function keywordSources(kw, corpus) {
+        const sources = [];
+        const esc = kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const re = new RegExp('(?:^|[^a-z0-9])' + esc + '(?:$|[^a-z0-9])', 'i');
+        if (re.test(corpus.skillText)) sources.push('Skills');
+        if (re.test(corpus.certText)) sources.push('Certs');
+        if (re.test(corpus.expText) || re.test(corpus.summaryText)) sources.push('Experience');
+        return sources;
+      }
+
+      function scoreText(text, keywords) {
+        const lower = (text || '').toLowerCase();
+        const hits = [];
+        keywords.forEach(kw => {
+          const esc = kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          const re = new RegExp('(?:^|[^a-z0-9])' + esc + '(?:$|[^a-z0-9])', 'i');
+          if (re.test(lower)) hits.push(kw);
+        });
+        return hits;
+      }
+
+      function analyzeJob(switchAfter) {
+        const company = document.getElementById('jobCompany').value.trim();
+        const role = document.getElementById('jobRole').value.trim();
+        const url = document.getElementById('jobUrl').value.trim();
+        const jd = document.getElementById('jobDescription').value.trim();
+        const maxBullets = parseInt(document.getElementById('selectMaxBullets').value, 10) || 3;
+
+        if (!jd) {
+          showToast('Paste a job description first');
+          return null;
+        }
+
+        const keywords = extractJobKeywords(jd);
+        const corpus = buildProfileCorpus();
+        const matched = [];
+        const gaps = [];
+
+        keywords.forEach(kw => {
+          const src = keywordSources(kw, corpus);
+          if (src.length) {
+            matched.push({ keyword: kw, sources: src });
+          } else {
+            gaps.push(kw);
+          }
+        });
+
+        const score = keywords.length ? Math.round((matched.length / keywords.length) * 100) : 0;
+
+        // Rank experiences & bullets
+        const tailoredExperiences = state.profile.experiences.map(exp => {
+          const bullets = (exp.bullets || []).filter(b => b.trim());
+          const scoredBullets = bullets.map((b, i) => {
+            const hits = scoreText(b + ' ' + exp.title, keywords);
+            return { text: b, hits, origIndex: i, score: hits.length };
+          }).sort((a, b) => b.score - a.score || a.origIndex - b.origIndex);
+
+          return {
+            ...exp,
+            selectedBullets: scoredBullets.slice(0, maxBullets),
+            droppedBullets: scoredBullets.slice(maxBullets),
+            totalScore: scoredBullets.reduce((acc, b) => acc + b.score, 0)
+          };
+        });
+
+        // Rank certifications
+        const scoredCerts = state.profile.certifications.map(c => {
+          const hits = scoreText(`${c.name} ${c.skills} ${c.issuer}`, keywords);
+          return { ...c, hits, score: hits.length };
+        }).sort((a, b) => b.score - a.score);
+
+        // Rank skills (matched first)
+        const matchedSet = new Set(matched.map(m => m.keyword));
+        const rankedSkills = [...state.profile.skills].sort((a, b) => {
+          const aMatch = matchedSet.has(a.toLowerCase()) || keywords.some(k => a.toLowerCase().includes(k));
+          const bMatch = matchedSet.has(b.toLowerCase()) || keywords.some(k => b.toLowerCase().includes(k));
+          return (bMatch ? 1 : 0) - (aMatch ? 1 : 0);
+        });
+
+        // Generate tailored summary (strictly grounded)
+        const topMatched = matched.slice(0, 4).map(m => m.keyword);
+        const topCert = scoredCerts.find(c => c.score > 0);
+        const baseHeadline = state.profile.headline || (role ? `Candidate for ${role}` : 'Professional');
+        let tailoredSummary = state.profile.summary ? state.profile.summary.trim() : `${baseHeadline} with verified experience aligned to ${role || 'this role'}.`;
+        if (topMatched.length) {
+          tailoredSummary += ` Directly demonstrated strengths relevant to ${role || 'this position'} include ${topMatched.join(', ')}.`;
+        }
+        if (topCert) {
+          tailoredSummary += ` Supplemented by certification in ${topCert.name}${topCert.issuer ? ' (' + topCert.issuer + ')' : ''}.`;
+        }
+
+        // Generate cover letter draft (strictly grounded)
+        const name = state.profile.fullName || '[Your Name]';
+        const recentExp = tailoredExperiences[0];
+        const highlightBullet = recentExp && recentExp.selectedBullets[0] ? recentExp.selectedBullets[0].text : '';
+        const coverParts = [
+          `Dear Hiring Team${company ? ' at ' + company : ''},`,
+          '',
+          `I am writing to apply for the ${role || 'open'} position${company ? ' at ' + company : ''}. ${tailoredSummary}`,
+          ''
+        ];
+        if (recentExp && highlightBullet) {
+          coverParts.push(`In my role as ${recentExp.title}${recentExp.company ? ' at ' + recentExp.company : ''}, I focused on work directly relevant to your team's needs. Specifically: ${highlightBullet}`);
+          coverParts.push('');
+        }
+        if (topCert) {
+          coverParts.push(`To continue sharpening my capabilities in this space, I completed ${topCert.name}${topCert.issuer ? ' via ' + topCert.issuer : ''}${topCert.date ? ' (' + topCert.date + ')' : ''}${topCert.skills ? ', covering ' + topCert.skills : ''}.`);
+          coverParts.push('');
+        }
+        if (gaps.length) {
+          coverParts.push(`Note for your review before sending (do not leave in final letter): The posting also mentions ${gaps.slice(0, 3).join(', ')}, which were not found in your Master Profile. Address them only if you have real, verifiable exposure.`);
+          coverParts.push('');
+        }
+        coverParts.push(`I would welcome the opportunity to discuss how my background can contribute to ${company || 'your team'}. Thank you for your time and consideration.`);
+        coverParts.push('');
+        coverParts.push(`Sincerely,\n${name}`);
+        if (state.profile.email || state.profile.phone) {
+          coverParts.push([state.profile.email, state.profile.phone].filter(Boolean).join(' · '));
+        }
+
+        const founderNoteTone = (document.getElementById('selectNoteTone') && document.getElementById('selectNoteTone').value) || 'direct';
+        const founderNote = buildFounderNote({
+          company, role, name, recentExp, highlightBullet, topMatched, topCert, tone: founderNoteTone
+        });
+
+        const analysis = {
+          company, role, url, jd,
+          keywords, matched, gaps, score,
+          tailoredExperiences,
+          scoredCerts,
+          rankedSkills,
+          tailoredSummary,
+          founderNote,
+          coverLetter: coverParts.join('\n'),
+          timestamp: new Date().toISOString()
+        };
+
+        state.lastAnalysis = analysis;
+        state.editHistory = [];
+        updateUndoButton();
+        const editLogEl = document.getElementById('resumeEditLog');
+        if (editLogEl) editLogEl.classList.add('hidden');
+        renderMatchReport(analysis);
+        renderOutputs(analysis);
+        updateBadges();
+
+        if (switchAfter) {
+          switchTab('output');
+          switchSubview('resume');
+          showToast(`Tailored pack ready (${score}% match)`);
+        } else {
+          showToast(`Match analyzed: ${score}%`);
+        }
+        return analysis;
+      }
+
+      function renderMatchReport(a) {
+        const label = document.getElementById('matchScoreLabel');
+        const bar = document.getElementById('matchScoreBar');
+        label.textContent = a.score + '%';
+        label.className = 'text-lg font-bold ' + (a.score >= 70 ? 'text-emerald-700' : a.score >= 40 ? 'text-indigo-700' : 'text-amber-700');
+        bar.style.width = a.score + '%';
+        bar.className = 'h-full transition-all duration-300 ' + (a.score >= 70 ? 'bg-emerald-600' : a.score >= 40 ? 'bg-indigo-600' : 'bg-amber-500');
+
+        document.getElementById('countMatched').textContent = a.matched.length;
+        document.getElementById('countGaps').textContent = a.gaps.length;
+
+        document.getElementById('listMatched').innerHTML = a.matched.length
+          ? a.matched.map(m => `<span class="px-2 py-1 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 font-medium">${escapeHtml(m.keyword)} <span class="text-emerald-600 font-normal">(${m.sources.join('/')})</span></span>`).join('')
+          : '<span class="text-xs text-slate-400">No direct matches yet. Add skills, bullets, or certifications in Tab 1.</span>';
+
+        document.getElementById('listGaps').innerHTML = a.gaps.length
+          ? a.gaps.map(g => `<span class="px-2 py-1 rounded-md bg-amber-50 text-amber-800 border border-amber-200 font-medium">${escapeHtml(g)}</span>`).join('')
+          : '<span class="text-xs text-emerald-700">All extracted keywords are represented in your Master Profile.</span>';
+      }
+
+      function renderOutputs(a) {
+        const p = state.profile;
+        const contactLine = [p.location, p.email, p.phone, p.links].filter(Boolean).map(escapeHtml).join('  ·  ');
+
+        const expHtml = a.tailoredExperiences.map(exp => `
+          <div class="space-y-1">
+            <div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-0.5">
+              <div class="font-semibold text-slate-900 text-sm">${escapeHtml(exp.title)}${exp.company ? ' — <span class="font-normal text-slate-700">' + escapeHtml(exp.company) + '</span>' : ''}</div>
+              <div class="text-xs text-slate-500">${escapeHtml(exp.dates)}</div>
+            </div>
+            <ul class="list-disc pl-5 space-y-1 text-xs sm:text-[13px] text-slate-700 leading-relaxed">
+              ${exp.selectedBullets.map(b => `<li>${escapeHtml(b.text)}</li>`).join('')}
+            </ul>
+          </div>
+        `).join('');
+
+        const certHtml = a.scoredCerts.length ? `
+          <div>
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-300 pb-1 mb-2">Certifications</h4>
+            <div class="space-y-1 text-xs sm:text-[13px]">
+              ${a.scoredCerts.map(c => `
+                <div class="flex flex-col sm:flex-row sm:items-baseline justify-between">
+                  <span><strong class="font-semibold text-slate-900">${escapeHtml(c.name)}</strong>${c.issuer ? ' · ' + escapeHtml(c.issuer) : ''}</span>
+                  <span class="text-xs text-slate-500">${escapeHtml(c.date)}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        ` : '';
+
+        const eduHtml = p.education.length ? `
+          <div>
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-300 pb-1 mb-2">Education</h4>
+            <div class="space-y-1 text-xs sm:text-[13px]">
+              ${p.education.map(ed => `
+                <div class="flex flex-col sm:flex-row sm:items-baseline justify-between">
+                  <span><strong class="font-semibold text-slate-900">${escapeHtml(ed.degree)}</strong>${ed.school ? ' · ' + escapeHtml(ed.school) : ''}</span>
+                  <span class="text-xs text-slate-500">${escapeHtml(ed.year)}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        ` : '';
+
+        document.getElementById('resumePreview').innerHTML = `
+          <div class="border-b-2 border-slate-900 pb-3">
+            <h2 class="text-2xl font-bold tracking-tight text-slate-900">${escapeHtml(p.fullName || 'Your Name')}</h2>
+            <p class="text-sm font-medium text-indigo-800 mt-0.5">${escapeHtml(a.role || p.headline || 'Target Role')}</p>
+            ${contactLine ? `<p class="text-xs text-slate-600 mt-1">${contactLine}</p>` : ''}
+          </div>
+
+          <div>
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-300 pb-1 mb-1.5">Summary</h4>
+            <p class="text-xs sm:text-[13px] text-slate-700 leading-relaxed">${escapeHtml(a.tailoredSummary)}</p>
+          </div>
+
+          ${a.rankedSkills.length ? `
+          <div>
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-300 pb-1 mb-1.5">Skills</h4>
+            <p class="text-xs sm:text-[13px] text-slate-700 leading-relaxed">${a.rankedSkills.map(escapeHtml).join(' · ')}</p>
+          </div>` : ''}
+
+          ${expHtml ? `
+          <div>
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-300 pb-1 mb-2.5">Experience</h4>
+            <div class="space-y-4">${expHtml}</div>
+          </div>` : ''}
+
+          ${certHtml}
+          ${eduHtml}
+        `;
+
+        document.getElementById('coverLetterText').value = a.coverLetter;
+        document.getElementById('founderNoteText').value = a.founderNote || '';
+        updateFounderNoteCounter();
+
+        // Diff view
+        const diffHtml = a.tailoredExperiences.map(exp => `
+          <div class="border border-slate-200 rounded-lg p-3.5 space-y-2">
+            <div class="font-semibold text-slate-900">${escapeHtml(exp.title)} <span class="text-slate-500 font-normal">${exp.company ? '· ' + escapeHtml(exp.company) : ''}</span></div>
+            ${exp.selectedBullets.map(b => `
+              <div class="flex items-start gap-2 text-xs p-2 rounded bg-emerald-50/70 border border-emerald-200 text-emerald-950">
+                <span class="shrink-0 font-bold uppercase text-[10px] mt-0.5 ${b.manual ? 'text-indigo-700' : 'text-emerald-700'}">${b.manual ? 'Added' : 'Kept'}</span>
+                <div>
+                  <div>${escapeHtml(b.text)}</div>
+                  ${b.hits.length ? `<div class="text-[11px] text-emerald-700 mt-0.5">Matched: ${b.hits.map(escapeHtml).join(', ')}</div>` : ''}
+                </div>
+              </div>
+            `).join('')}
+            ${exp.droppedBullets.map(b => `
+              <div class="flex items-start gap-2 text-xs p-2 rounded bg-slate-50 border border-slate-200 text-slate-500 line-through">
+                <span class="shrink-0 font-bold text-slate-400 uppercase text-[10px] mt-0.5 no-underline">Trimmed</span>
+                <div>${escapeHtml(b.text)}</div>
+              </div>
+            `).join('')}
+          </div>
+        `).join('') + (a.scoredCerts.length ? `
+          <div class="border border-slate-200 rounded-lg p-3.5 space-y-2">
+            <div class="font-semibold text-slate-900">Certifications Relevance Ranking</div>
+            ${a.scoredCerts.map(c => `
+              <div class="flex items-center justify-between text-xs p-2 rounded ${c.score > 0 ? 'bg-indigo-50/70 border border-indigo-200 text-indigo-950' : 'bg-slate-50 border border-slate-200 text-slate-600'}">
+                <span><strong>${escapeHtml(c.name)}</strong>${c.hits.length ? ' — matched: ' + c.hits.map(escapeHtml).join(', ') : ''}</span>
+                <span class="text-[11px] font-medium">${c.score} hits</span>
+              </div>
+            `).join('')}
+          </div>
+        ` : '');
+        document.getElementById('diffContainer').innerHTML = diffHtml || '<p class="text-xs text-slate-400">No items to compare yet.</p>';
+
+        // Strict Zero-Hallucination Prompt
+        const promptText = [
+          'You are an exacting resume editor. Tailor my resume and cover letter for the target job below.',
+          '',
+          'HARD RULES (DO NOT VIOLATE):',
+          '1. Zero hallucination: NEVER invent metrics, dates, tools, certifications, or responsibilities not present in my MASTER PROFILE JSON.',
+          '2. If a job requirement is missing from my profile (see GAP LIST), do NOT bluff it. Note it separately under "Gaps to Address in Interview".',
+          '3. Preserve exact spelling, capitalization, hyphenation, and factual accuracy. Avoid generic AI filler words.',
+          '4. Output: (a) Tailored 1-page resume in clean Markdown, (b) Tailored 3-paragraph cover letter, (c) A 70–100 word direct note to the founder, (d) Bullet list of what changed and why.',
+          '',
+          `TARGET ROLE: ${a.role || 'N/A'} at ${a.company || 'N/A'}`,
+          `SOURCE URL: ${a.url || 'N/A'}`,
+          `CURRENT KEYWORD MATCH: ${a.score}%`,
+          `GAP LIST (NOT IN PROFILE): ${a.gaps.length ? a.gaps.join(', ') : 'None'}`,
+          '',
+          '--- MASTER PROFILE JSON ---',
+          JSON.stringify(state.profile, null, 2),
+          '',
+          '--- TARGET JOB DESCRIPTION ---',
+          a.jd
+        ].join('\n');
+        document.getElementById('llmPromptText').value = promptText;
+      }
+
+      function buildFounderNote({ company, role, name, recentExp, highlightBullet, topMatched, topCert, tone }) {
+        const targetRole = role || 'the open role';
+        const co = company || 'your team';
+        const skillsLine = topMatched && topMatched.length ? topMatched.slice(0, 3).join(', ') : '';
+        const proofLine = highlightBullet
+          ? `Recently${recentExp && recentExp.title ? ' as ' + recentExp.title : ''}: ${highlightBullet}`
+          : '';
+        const certLine = topCert ? `I also completed ${topCert.name}${topCert.issuer ? ' (' + topCert.issuer + ')' : ''}.` : '';
+
+        if (tone === 'builder') {
+          return [
+            `Hi ${co} team — I just applied for ${targetRole} and wanted to send a quick note.`,
+            '',
+            `What drew me in is the overlap with work I already care deeply about${skillsLine ? ' (' + skillsLine + ')' : ''}. ${proofLine}`.trim(),
+            certLine ? certLine : '',
+            '',
+            `Happy to share a quick walkthrough of how I'd approach your immediate priorities if useful.\n— ${name}`
+          ].filter((line, idx, arr) => !(line === '' && arr[idx - 1] === '')).join('\n').trim();
+        }
+        if (tone === 'warm') {
+          return [
+            `Hi there — I've been following ${co} and just submitted my application for ${targetRole}.`,
+            '',
+            `${proofLine || 'My background aligns closely with what you are building.'} ${certLine}`.trim(),
+            '',
+            `Would love to connect and learn what feels most urgent for this role right now.\nBest,\n${name}`
+          ].filter((line, idx, arr) => !(line === '' && arr[idx - 1] === '')).join('\n').trim();
+        }
+        // Default: direct
+        return [
+          `Hi — just applied for ${targetRole} at ${co}.`,
+          '',
+          `${skillsLine ? 'Core match: ' + skillsLine + '. ' : ''}${proofLine} ${certLine}`.trim(),
+          '',
+          `Would appreciate a quick look—happy to chat if this fits what you're looking for.\n— ${name}`
+        ].filter((line, idx, arr) => !(line === '' && arr[idx - 1] === '')).join('\n').trim();
+      }
+
+      function updateFounderNoteCounter() {
+        const val = document.getElementById('founderNoteText').value || '';
+        const words = val.trim() ? val.trim().split(/\s+/).length : 0;
+        document.getElementById('founderNoteCounter').textContent = `${words} word${words === 1 ? '' : 's'} · ${val.length} characters`;
+      }
+
+      function buildMarkdownExport(a) {
+        const p = state.profile;
+        const lines = [
+          `# ${p.fullName || 'Your Name'}`,
+          `**${a.role || p.headline || ''}**`,
+          [p.location, p.email, p.phone, p.links].filter(Boolean).join(' | '),
+          '',
+          '## Summary',
+          a.tailoredSummary,
+          ''
+        ];
+        if (a.rankedSkills.length) {
+          lines.push('## Skills', a.rankedSkills.join(', '), '');
+        }
+        if (a.tailoredExperiences.length) {
+          lines.push('## Experience');
+          a.tailoredExperiences.forEach(e => {
+            lines.push(`### ${e.title}${e.company ? ' — ' + e.company : ''} (${e.dates || ''})`);
+            e.selectedBullets.forEach(b => lines.push(`- ${b.text}`));
+            lines.push('');
+          });
+        }
+        if (a.scoredCerts.length) {
+          lines.push('## Certifications');
+          a.scoredCerts.forEach(c => lines.push(`- **${c.name}**${c.issuer ? ' · ' + c.issuer : ''}${c.date ? ' (' + c.date + ')' : ''}`));
+          lines.push('');
+        }
+        const noteVal = document.getElementById('founderNoteText').value.trim();
+        if (noteVal) {
+          lines.push('---', '', '## Tailored Note for Founder', '', noteVal, '');
+        }
+        lines.push('---', '', '## Cover Letter', '', document.getElementById('coverLetterText').value);
+        return lines.join('\n');
+      }
+
+      function renderSavedApps() {
+        const container = document.getElementById('savedAppsList');
+        if (!state.savedApps.length) {
+          container.innerHTML = '<p class="text-xs text-slate-400 italic py-4">No saved applications yet. Generate a tailored pack in Tab 3 and click "Save App".</p>';
+          return;
+        }
+        container.innerHTML = state.savedApps.map(app => `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-200 bg-slate-50/50">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-sm font-semibold text-slate-900">${escapeHtml(app.role || 'Untitled Role')}</span>
+                <span class="text-xs text-slate-500">at ${escapeHtml(app.company || 'Unknown')}</span>
+                <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">${app.score}% match</span>
+              </div>
+              <div class="text-xs text-slate-500 mt-0.5">
+                Saved ${new Date(app.savedAt).toLocaleDateString()}
+                ${app.url ? ` · <a href="${escapeHtml(app.url)}" target="_blank" rel="noopener noreferrer" class="text-indigo-600 hover:underline">Job link</a>` : ''}
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <select data-app-status="${app.id}" class="app-status-select text-xs px-2 py-1.5 rounded-lg border border-slate-200 bg-white">
+                ${['Draft','Applied','Interview','Closed'].map(s => `<option value="${s}" ${app.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+              </select>
+              <button data-reload-app="${app.id}" type="button" class="text-xs font-medium px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100">Open</button>
+              <button data-delete-app="${app.id}" type="button" class="text-xs text-slate-400 hover:text-red-600 px-1.5 py-1">Delete</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // Simple resume text parser
+      function parseRawResume(raw) {
+        const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        const emailMatch = raw.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-z]{2,}/);
+        const phoneMatch = raw.match(/(?:\+?\d[\d\s\-()]{8,}\d)/);
+        const linkMatch = raw.match(/(?:https?:\/\/)?(?:www\.)?(?:linkedin\.com|github\.com)\/[^\s,;]+/i);
+
+        if (emailMatch && !state.profile.email) state.profile.email = emailMatch[0];
+        if (phoneMatch && !state.profile.phone) state.profile.phone = phoneMatch[0].trim();
+        if (linkMatch && !state.profile.links) state.profile.links = linkMatch[0];
+        if (lines[0] && !state.profile.fullName && lines[0].length < 48) {
+          state.profile.fullName = lines[0];
+        }
+
+        // Extract bullet lines into a new experience block if present
+        const bullets = lines
+          .filter(l => /^[-•*▪]\s+/.test(l))
+          .map(l => l.replace(/^[-•*▪]\s+/, '').trim())
+          .filter(l => l.length > 12);
+
+        if (bullets.length) {
+          state.profile.experiences.unshift({
+            id: uid(),
+            title: 'Imported Experience (review & split by role)',
+            company: '',
+            dates: '',
+            bullets
+          });
+        }
+
+        // Detect known skills/phrases
+        const lower = raw.toLowerCase();
+        DOMAIN_PHRASES.forEach(ph => {
+          if (lower.includes(ph) && !state.profile.skills.some(s => s.toLowerCase() === ph)) {
+            state.profile.skills.push(ph.replace(/\b\w/g, c => c.toUpperCase()));
+          }
+        });
+
+        saveState();
+        renderProfile();
+        showToast(`Parsed ${bullets.length} bullets & refreshed skills`);
+      }
+
+      function loadDemoData() {
+        state.profile = {
+          fullName: 'Aritra Dutta Gupta',
+          headline: 'Technical Editor & Aspiring AI Product Manager',
+          location: 'Kolkata, India',
+          email: 'sample.email@example.com',
+          phone: '+91 90000 00000',
+          links: 'linkedin.com/in/sample-profile',
+          summary: 'Detail-oriented editorial specialist with experience in scientific copyediting, style-guide governance, and technology commentary. Focused on transitioning into AI Product Management with an empirical, evaluation-first mindset.',
+          certifications: [
+            { id: uid(), name: 'AI Product Management Foundations (Sample)', issuer: 'Online Course', date: '2026', skills: 'LLM Evaluation, Product Strategy, RAG, Prompt Engineering' },
+            { id: uid(), name: 'Scientific Publishing & Editorial Standards (Sample)', issuer: 'Editorial Institute', date: '2025', skills: 'Copyediting, Style Guide, Quality Assurance' }
+          ],
+          experiences: [
+            {
+              id: uid(),
+              title: 'Copyeditor & Content Specialist',
+              company: 'Sample Academic & News Publisher',
+              dates: '2024 – Present',
+              bullets: [
+                'Performed copyediting, proofreading, and style-guide compliance checks on academic manuscripts and news pieces with high accuracy.',
+                'Drafted and adapted editorial articles on consumer robotics from video content and viewer commentary for general tech audiences.',
+                'Designed repeatable headline editing and quality assurance checklists to reduce revision cycles across cross-functional editorial workflows.'
+              ]
+            },
+            {
+              id: uid(),
+              title: 'AI PM Study & Public Writing Projects (Independent)',
+              company: 'Self-Directed Portfolio',
+              dates: '2026',
+              bullets: [
+                'Conducted comparative analysis of frontier AI models evaluating latency, cost trade-offs, and practical product positioning.',
+                'Structured mock product management frameworks covering user research, KPI definition, and LLM evaluation criteria.'
+              ]
+            }
+          ],
+          skills: [
+            'Copyediting', 'Proofreading', 'Style Guide', 'Technical Writing', 'Editorial',
+            'LLM Evaluation', 'Prompt Engineering', 'Product Strategy', 'Competitive Analysis',
+            'Quality Assurance', 'RAG', 'Storytelling'
+          ],
+          education: [
+            { id: uid(), degree: 'Bachelor’s Degree (Sample)', school: 'Sample University', year: '2019' }
+          ]
+        };
+
+        document.getElementById('jobCompany').value = 'Example AI Labs';
+        document.getElementById('jobRole').value = 'Associate AI Product Manager';
+        document.getElementById('jobUrl').value = 'https://example.com/careers/associate-ai-pm';
+        document.getElementById('jobDescription').value = [
+          'We are seeking an Associate AI Product Manager to help shape our next-generation knowledge and writing assistant.',
+          '',
+          'Responsibilities:',
+          '- Partner with engineering and UX design teams on roadmap prioritization and cross-functional delivery.',
+          '- Build LLM evaluation frameworks, run prompt engineering experiments, and improve RAG output quality.',
+          '- Conduct user research, competitive analysis, and define KPI metrics for feature launches.',
+          '- Translate complex technical writing and AI capabilities into clear product storytelling and documentation.',
+          '',
+          'Preferred Qualifications:',
+          '- Experience with SQL, Python, and A/B testing for product analytics.',
+          '- Familiarity with agile / Scrum workflows in Jira.'
+        ].join('\n');
+
+        saveState();
+        renderProfile();
+        analyzeJob(false);
+        switchTab('job');
+        showToast('Demo profile & sample JD loaded');
+      }
+
+      // Wire events
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+      document.querySelectorAll('.subview-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchSubview(btn.dataset.subview));
+      });
+
+      document.getElementById('btnLoadDemo').addEventListener('click', loadDemoData);
+      document.getElementById('btnGoToJob').addEventListener('click', () => switchTab('job'));
+
+      // Basics inputs
+      const basicMap = {
+        fieldFullName: 'fullName',
+        fieldHeadline: 'headline',
+        fieldLocation: 'location',
+        fieldEmail: 'email',
+        fieldPhone: 'phone',
+        fieldLinks: 'links',
+        fieldBaseSummary: 'summary'
+      };
+      Object.entries(basicMap).forEach(([elId, key]) => {
+        document.getElementById(elId).addEventListener('input', e => {
+          state.profile[key] = e.target.value;
+          saveState();
+        });
+      });
+
+      // Add certification
+      document.getElementById('btnAddCert').addEventListener('click', () => {
+        const name = document.getElementById('certName').value.trim();
+        if (!name) return showToast('Enter a certification title');
+        state.profile.certifications.unshift({
+          id: uid(),
+          name,
+          issuer: document.getElementById('certIssuer').value.trim(),
+          date: document.getElementById('certDate').value.trim(),
+          skills: document.getElementById('certSkills').value.trim()
+        });
+        ['certName','certIssuer','certDate','certSkills'].forEach(id => document.getElementById(id).value = '');
+        saveState();
+        renderProfile();
+        showToast('Certification added');
+      });
+
+      // Add experience
+      document.getElementById('btnAddExp').addEventListener('click', () => {
+        state.profile.experiences.unshift({ id: uid(), title: '', company: '', dates: '', bullets: [] });
+        saveState();
+        renderProfile();
+      });
+
+      // Add skill
+      function addSkillsFromInput() {
+        const input = document.getElementById('skillInput');
+        const parts = input.value.split(',').map(s => s.trim()).filter(Boolean);
+        if (!parts.length) return;
+        parts.forEach(s => {
+          if (!state.profile.skills.some(existing => existing.toLowerCase() === s.toLowerCase())) {
+            state.profile.skills.push(s);
+          }
+        });
+        input.value = '';
+        saveState();
+        renderProfile();
+      }
+      document.getElementById('btnAddSkill').addEventListener('click', addSkillsFromInput);
+      document.getElementById('skillInput').addEventListener('keydown', e => {
+        if (e.key === 'Enter') { e.preventDefault(); addSkillsFromInput(); }
+      });
+
+      // Add education
+      document.getElementById('btnAddEdu').addEventListener('click', () => {
+        const degree = document.getElementById('eduDegree').value.trim();
+        if (!degree) return showToast('Enter a degree or program');
+        state.profile.education.push({
+          id: uid(),
+          degree,
+          school: document.getElementById('eduSchool').value.trim(),
+          year: document.getElementById('eduYear').value.trim()
+        });
+        ['eduDegree','eduSchool','eduYear'].forEach(id => document.getElementById(id).value = '');
+        saveState();
+        renderProfile();
+      });
+
+      // Delegated events inside Tab 1
+      document.getElementById('tab-profile').addEventListener('click', e => {
+        const certId = e.target.getAttribute('data-remove-cert');
+        if (certId) {
+          state.profile.certifications = state.profile.certifications.filter(c => c.id !== certId);
+          saveState(); renderProfile(); return;
+        }
+        const expId = e.target.getAttribute('data-remove-exp');
+        if (expId) {
+          state.profile.experiences = state.profile.experiences.filter(x => x.id !== expId);
+          saveState(); renderProfile(); return;
+        }
+        const skill = e.target.getAttribute('data-remove-skill');
+        if (skill) {
+          state.profile.skills = state.profile.skills.filter(s => s !== skill);
+          saveState(); renderProfile(); return;
+        }
+        const eduId = e.target.getAttribute('data-remove-edu');
+        if (eduId) {
+          state.profile.education = state.profile.education.filter(ed => ed.id !== eduId);
+          saveState(); renderProfile();
+        }
+      });
+
+      document.getElementById('tab-profile').addEventListener('input', e => {
+        if (!e.target.classList.contains('exp-input')) return;
+        const id = e.target.getAttribute('data-exp-id');
+        const field = e.target.getAttribute('data-exp-field');
+        const exp = state.profile.experiences.find(x => x.id === id);
+        if (!exp) return;
+        if (field === 'bullets') {
+          exp.bullets = e.target.value.split('\n');
+        } else {
+          exp[field] = e.target.value;
+        }
+        saveState();
+      });
+
+      // Reset profile
+      document.getElementById('btnClearProfile').addEventListener('click', () => {
+        state.profile = createEmptyProfile();
+        state.lastAnalysis = null;
+        saveState();
+        renderProfile();
+        showToast('Master Profile cleared');
+      });
+
+      // Resume file extraction (PDF, DOCX, TXT, MD)
+      function setUploadStatus(msg, tone) {
+        const el = document.getElementById('uploadStatusMsg');
+        if (!msg) {
+          el.classList.add('hidden');
+          return;
+        }
+        el.textContent = msg;
+        el.className = 'text-xs font-medium mt-1 px-2.5 py-1 rounded-full ' + (
+          tone === 'error'
+            ? 'bg-red-50 text-red-700 border border-red-200'
+            : tone === 'ok'
+              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+              : 'bg-indigo-50 text-indigo-700 border border-indigo-200'
+        );
+      }
+
+      async function extractTextFromResumeFile(file) {
+        const name = (file.name || '').toLowerCase();
+        if (name.endsWith('.txt') || name.endsWith('.md') || file.type.startsWith('text/')) {
+          return await file.text();
+        }
+        if (name.endsWith('.pdf') || file.type === 'application/pdf') {
+          if (!window.pdfjsLib) {
+            throw new Error('PDF parser did not load. Copy-paste text below instead.');
+          }
+          window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+          const buffer = await file.arrayBuffer();
+          const pdf = await window.pdfjsLib.getDocument({ data: buffer }).promise;
+          const pages = [];
+          for (let i = 1; i <= pdf.numPages; i++) {
+            const page = await pdf.getPage(i);
+            const content = await page.getTextContent();
+            const lines = [];
+            let currentY = null;
+            let currentLine = [];
+            content.items.forEach(item => {
+              const y = item.transform ? Math.round(item.transform[5]) : null;
+              if (currentY !== null && y !== null && Math.abs(y - currentY) > 4) {
+                lines.push(currentLine.join(' ').trim());
+                currentLine = [];
+              }
+              if (item.str && item.str.trim()) currentLine.push(item.str.trim());
+              currentY = y;
+            });
+            if (currentLine.length) lines.push(currentLine.join(' ').trim());
+            pages.push(lines.filter(Boolean).join('\n'));
+          }
+          const combined = pages.join('\n\n').trim();
+          if (!combined) {
+            throw new Error('No selectable text found (looks like a scanned PDF). Paste text manually.');
+          }
+          return combined;
+        }
+        if (name.endsWith('.docx') || file.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
+          if (!window.mammoth) {
+            throw new Error('DOCX parser did not load. Copy-paste text below instead.');
+          }
+          const buffer = await file.arrayBuffer();
+          const result = await window.mammoth.extractRawText({ arrayBuffer: buffer });
+          const text = (result.value || '').trim();
+          if (!text) throw new Error('Could not extract text from this DOCX file.');
+          return text;
+        }
+        throw new Error('Unsupported file type. Upload a PDF, DOCX, TXT, or MD file.');
+      }
+
+      async function handleResumeUploadFile(file, openModalFirst) {
+        if (!file) return;
+        const modal = document.getElementById('importModal');
+        if (openModalFirst) modal.classList.remove('hidden');
+        setUploadStatus(`Reading ${file.name}...`, 'loading');
+        try {
+          const text = await extractTextFromResumeFile(file);
+          document.getElementById('rawResumeInput').value = text;
+          setUploadStatus(`Extracted ${text.length.toLocaleString()} characters from ${file.name} — review & click Parse`, 'ok');
+          showToast(`Loaded ${file.name}`);
+        } catch (err) {
+          setUploadStatus(err.message || 'Failed to read resume file.', 'error');
+          showToast('Could not read file — check message');
+        }
+      }
+
+      // Import modal & drag-drop upload
+      const modal = document.getElementById('importModal');
+      const dropZone = document.getElementById('resumeDropZone');
+      const modalFileInput = document.getElementById('inputModalUploadResume');
+      const quickFileInput = document.getElementById('inputQuickUploadResume');
+
+      document.getElementById('btnOpenImportModal').addEventListener('click', () => {
+        setUploadStatus('', '');
+        modal.classList.remove('hidden');
+      });
+      document.getElementById('btnCloseImportModal').addEventListener('click', () => modal.classList.add('hidden'));
+      document.getElementById('btnCancelImport').addEventListener('click', () => modal.classList.add('hidden'));
+
+      dropZone.addEventListener('click', () => modalFileInput.click());
+      dropZone.addEventListener('dragover', e => {
+        e.preventDefault();
+        dropZone.classList.add('border-indigo-500', 'bg-indigo-50/70');
+      });
+      dropZone.addEventListener('dragleave', () => {
+        dropZone.classList.remove('border-indigo-500', 'bg-indigo-50/70');
+      });
+      dropZone.addEventListener('drop', e => {
+        e.preventDefault();
+        dropZone.classList.remove('border-indigo-500', 'bg-indigo-50/70');
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file) handleResumeUploadFile(file, false);
+      });
+
+      modalFileInput.addEventListener('change', e => {
+        const file = e.target.files[0];
+        if (file) handleResumeUploadFile(file, false);
+        e.target.value = '';
+      });
+      quickFileInput.addEventListener('change', e => {
+        const file = e.target.files[0];
+        if (file) handleResumeUploadFile(file, true);
+        e.target.value = '';
+      });
+
+      document.getElementById('btnParseResume').addEventListener('click', () => {
+        const text = document.getElementById('rawResumeInput').value.trim();
+        if (!text) return showToast('Upload a file or paste your resume text first');
+        parseRawResume(text);
+        document.getElementById('rawResumeInput').value = '';
+        setUploadStatus('', '');
+        modal.classList.add('hidden');
+      });
+
+      // Export / Import JSON
+      document.getElementById('btnExportJson').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state.profile, null, 2)], { type: 'application/json' });
+        const ok = triggerSafeDownload('master_career_profile.json', JSON.stringify(state.profile, null, 2), 'application/json');
+        showToast(ok ? 'Exported master_career_profile.json' : 'Download blocked — open in a browser tab');
+      });
+
+      document.getElementById('inputImportJson').addEventListener('change', e => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            state.profile = { ...createEmptyProfile(), ...parsed };
+            saveState();
+            renderProfile();
+            showToast('Imported Master Profile JSON');
+          } catch (err) {
+            showToast('Invalid JSON file');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      // Job actions
+      document.getElementById('btnAnalyzeJob').addEventListener('click', () => analyzeJob(false));
+      document.getElementById('btnGenerateTailored').addEventListener('click', () => analyzeJob(true));
+
+      // Output actions
+      document.getElementById('btnCopyCover').addEventListener('click', () => {
+        copyText(document.getElementById('coverLetterText').value, 'Cover letter copied');
+      });
+      document.getElementById('btnCopyNote').addEventListener('click', () => {
+        copyText(document.getElementById('founderNoteText').value, 'Tailored founder note copied');
+      });
+      document.getElementById('founderNoteText').addEventListener('input', updateFounderNoteCounter);
+      document.getElementById('selectNoteTone').addEventListener('change', () => {
+        if (!state.lastAnalysis) return;
+        const a = state.lastAnalysis;
+        const recentExp = a.tailoredExperiences && a.tailoredExperiences[0];
+        const highlightBullet = recentExp && recentExp.selectedBullets[0] ? recentExp.selectedBullets[0].text : '';
+        const topCert = a.scoredCerts && a.scoredCerts.find(c => c.score > 0);
+        const topMatched = (a.matched || []).slice(0, 4).map(m => m.keyword);
+        a.founderNote = buildFounderNote({
+          company: a.company,
+          role: a.role,
+          name: state.profile.fullName || '[Your Name]',
+          recentExp,
+          highlightBullet,
+          topMatched,
+          topCert,
+          tone: document.getElementById('selectNoteTone').value
+        });
+        document.getElementById('founderNoteText').value = a.founderNote;
+        updateFounderNoteCounter();
+        showToast('Updated founder note tone');
+      });
+      document.getElementById('btnCopyPrompt').addEventListener('click', () => {
+        copyText(document.getElementById('llmPromptText').value, 'Strict LLM prompt copied');
+      });
+      function triggerSafeDownload(filename, content, mimeType) {
+        try {
+          const blob = new Blob([content], { type: mimeType });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          a.style.display = 'none';
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(() => {
+            if (a.parentNode) a.parentNode.removeChild(a);
+            URL.revokeObjectURL(url);
+          }, 1500);
+          return true;
+        } catch (err) {
+          return false;
+        }
+      }
+
+      document.getElementById('btnCopyResume').addEventListener('click', () => {
+        if (!state.lastAnalysis) return showToast('Generate a tailored pack first');
+        const md = buildMarkdownExport(state.lastAnalysis);
+        copyText(md, 'Tailored resume & cover letter copied');
+      });
+
+      document.getElementById('btnPrintPdf').addEventListener('click', () => {
+        if (!state.lastAnalysis) return showToast('Generate a tailored pack first');
+        try {
+          window.print();
+          showToast('If print did not open, download this file and open it in a browser tab');
+        } catch (e) {
+          showToast('Print blocked here — open the downloaded HTML in a browser tab');
+        }
+      });
+
+      document.getElementById('btnDownloadMd').addEventListener('click', () => {
+        if (!state.lastAnalysis) return showToast('Generate a tailored pack first');
+        const md = buildMarkdownExport(state.lastAnalysis);
+        const slug = (state.lastAnalysis.company || 'application').toLowerCase().replace(/[^a-z0-9]+/g, '_');
+        const ok = triggerSafeDownload(`tailored_${slug}.md`, md, 'text/markdown;charset=utf-8');
+        if (ok) {
+          showToast('If download is blocked in preview, use "Copy Resume"');
+        } else {
+          copyText(md, 'Download blocked — copied tailored Markdown instead');
+        }
+      });
+
+      document.getElementById('btnSaveApplication').addEventListener('click', () => {
+        if (!state.lastAnalysis) return showToast('Generate a tailored pack first');
+        state.savedApps.unshift({
+          id: uid(),
+          company: state.lastAnalysis.company,
+          role: state.lastAnalysis.role,
+          url: state.lastAnalysis.url,
+          jd: state.lastAnalysis.jd,
+          score: state.lastAnalysis.score,
+          status: 'Draft',
+          savedAt: new Date().toISOString()
+        });
+        saveState();
+        showToast('Saved to Applications tracker');
+      });
+
+      // Saved apps interactions
+      document.getElementById('savedAppsList').addEventListener('click', e => {
+        const delId = e.target.getAttribute('data-delete-app');
+        if (delId) {
+          state.savedApps = state.savedApps.filter(a => a.id !== delId);
+          saveState(); renderSavedApps(); return;
+        }
+        const openId = e.target.getAttribute('data-reload-app');
+        if (openId) {
+          const app = state.savedApps.find(a => a.id === openId);
+          if (!app) return;
+          document.getElementById('jobCompany').value = app.company || '';
+          document.getElementById('jobRole').value = app.role || '';
+          document.getElementById('jobUrl').value = app.url || '';
+          document.getElementById('jobDescription').value = app.jd || '';
+          analyzeJob(true);
+        }
+      });
+
+      document.getElementById('savedAppsList').addEventListener('change', e => {
+        if (!e.target.classList.contains('app-status-select')) return;
+        const id = e.target.getAttribute('data-app-status');
+        const app = state.savedApps.find(a => a.id === id);
+        if (app) {
+          app.status = e.target.value;
+          saveState();
+          showToast('Status updated to ' + app.status);
+        }
+      });
+
+      // Natural-language Tailored Resume editor
+      function updateUndoButton() {
+        const btn = document.getElementById('btnUndoResumeEdit');
+        if (btn) btn.disabled = !state.editHistory.length;
+      }
+
+      function showEditLog(messages, tone) {
+        const el = document.getElementById('resumeEditLog');
+        if (!el) return;
+        el.innerHTML = messages.map(m => `<div>${escapeHtml(m)}</div>`).join('');
+        el.className = 'text-xs rounded-lg px-3 py-2 border space-y-0.5 ' + (
+          tone === 'warn'
+            ? 'bg-amber-50 border-amber-200 text-amber-900'
+            : 'bg-emerald-50 border-emerald-200 text-emerald-900'
+        );
+      }
+
+      function normalizeQuotes(str) {
+        return str.replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"');
+      }
+
+      function parseResumeEditClauses(raw) {
+        const text = normalizeQuotes(raw).trim();
+        // Split on newlines, semicolons, or " and " followed by an action verb (outside quotes)
+        const parts = [];
+        let cur = '';
+        let inSingle = false;
+        let inDouble = false;
+        for (let i = 0; i < text.length; i++) {
+          const ch = text[i];
+          if (ch === "'" && !inDouble) inSingle = !inSingle;
+          else if (ch === '"' && !inSingle) inDouble = !inDouble;
+          if (!inSingle && !inDouble) {
+            if (ch === '\n' || ch === ';') {
+              if (cur.trim()) parts.push(cur.trim());
+              cur = '';
+              continue;
+            }
+            const rest = text.slice(i);
+            const andMatch = rest.match(/^(?:,?\s+and\s+)(?=(?:add|remove|delete|drop|replace|change)\b)/i);
+            if (andMatch) {
+              if (cur.trim()) parts.push(cur.trim());
+              cur = '';
+              i += andMatch[0].length - 1;
+              continue;
+            }
+          }
+          cur += ch;
+        }
+        if (cur.trim()) parts.push(cur.trim());
+        return parts;
+      }
+
+      function extractQuoted(str) {
+        const out = [];
+        const re = /'([^']+)'|"([^"]+)"/g;
+        let m;
+        while ((m = re.exec(str)) !== null) {
+          out.push((m[1] !== undefined ? m[1] : m[2]).trim());
+        }
+        return out;
+      }
+
+      function applyResumeEditCommand() {
+        if (!state.lastAnalysis) {
+          showToast('Generate a tailored pack in Tab 2 first');
+          return;
+        }
+        const raw = document.getElementById('resumeEditCommand').value.trim();
+        if (!raw) {
+          showToast('Type an edit command first');
+          return;
+        }
+
+        const clauses = parseResumeEditClauses(raw);
+        if (!clauses.length) return;
+
+        // Snapshot for Undo
+        const snapshot = JSON.stringify(state.lastAnalysis);
+        const a = state.lastAnalysis;
+        const logs = [];
+        let changed = 0;
+        let warnings = 0;
+
+        clauses.forEach(clause => {
+          const lower = clause.toLowerCase();
+          const quoted = extractQuoted(clause);
+
+          // REPLACE '...' WITH '...'
+          if (/^(?:replace|change)\b/i.test(lower) && quoted.length >= 2) {
+            const target = quoted[0].toLowerCase();
+            const replacement = quoted[1];
+            let replacedCount = 0;
+
+            a.tailoredExperiences.forEach(exp => {
+              exp.selectedBullets.forEach(b => {
+                if (b.text.toLowerCase().includes(target)) {
+                  b.text = b.text.replace(new RegExp(quoted[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'), replacement);
+                  b.manual = true;
+                  replacedCount++;
+                }
+              });
+            });
+            if (a.tailoredSummary && a.tailoredSummary.toLowerCase().includes(target)) {
+              a.tailoredSummary = a.tailoredSummary.replace(new RegExp(quoted[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'), replacement);
+              replacedCount++;
+            }
+            const skillIdx = a.rankedSkills.findIndex(s => s.toLowerCase().includes(target));
+            if (skillIdx >= 0) {
+              a.rankedSkills[skillIdx] = replacement;
+              replacedCount++;
+            }
+            if (replacedCount) {
+              logs.push(`Replaced "${quoted[0]}" with "${replacement}" (${replacedCount} match${replacedCount > 1 ? 'es' : ''}).`);
+              changed += replacedCount;
+            } else {
+              logs.push(`Could not find "${quoted[0]}" to replace.`);
+              warnings++;
+            }
+            return;
+          }
+
+          // ADD '...' (under/to/in <section>)
+          if (/^add\b/i.test(lower) && quoted.length >= 1) {
+            const itemText = quoted[0];
+            const secMatch = clause.match(/\b(?:under|to|in|into)\s+(?:the\s+)?([a-zA-Z0-9 &_-]+)/i);
+            const section = secMatch ? secMatch[1].trim().toLowerCase() : 'experience';
+
+            if (section.includes('skill')) {
+              if (!a.rankedSkills.some(s => s.toLowerCase() === itemText.toLowerCase())) {
+                a.rankedSkills.unshift(itemText);
+              }
+              logs.push(`Added "${itemText}" to Skills.`);
+              changed++;
+            } else if (section.includes('cert')) {
+              a.scoredCerts.unshift({
+                id: uid(),
+                name: itemText,
+                issuer: '',
+                date: '',
+                skills: '',
+                hits: [],
+                score: 1,
+                manual: true
+              });
+              logs.push(`Added "${itemText}" to Certifications.`);
+              changed++;
+            } else if (section.includes('summary')) {
+              a.tailoredSummary = (a.tailoredSummary ? a.tailoredSummary.trim() + ' ' : '') + itemText;
+              logs.push(`Appended to Summary.`);
+              changed++;
+            } else {
+              // Default: Experience (ensure at least one role exists)
+              if (!a.tailoredExperiences.length) {
+                a.tailoredExperiences.push({
+                  id: uid(),
+                  title: 'Experience',
+                  company: '',
+                  dates: '',
+                  selectedBullets: [],
+                  droppedBullets: [],
+                  totalScore: 0
+                });
+              }
+              // Match specific role if named in clause
+              let targetExp = a.tailoredExperiences[0];
+              for (const exp of a.tailoredExperiences) {
+                const label = `${exp.title || ''} ${exp.company || ''}`.toLowerCase();
+                if (section && !section.includes('experience') && label.includes(section)) {
+                  targetExp = exp;
+                  break;
+                }
+              }
+              targetExp.selectedBullets.unshift({
+                text: itemText,
+                hits: [],
+                origIndex: -1,
+                score: 0,
+                manual: true
+              });
+              logs.push(`Added "${itemText}" under Experience (${targetExp.title || 'Role 1'}).`);
+              changed++;
+            }
+            return;
+          }
+
+          // REMOVE / DELETE '...'
+          if (/^(?:remove|delete|drop)\b/i.test(lower) && quoted.length >= 1) {
+            const needle = quoted[0].toLowerCase();
+            let removedCount = 0;
+
+            a.tailoredExperiences.forEach(exp => {
+              const kept = [];
+              exp.selectedBullets.forEach(b => {
+                if (b.text.toLowerCase().includes(needle)) {
+                  exp.droppedBullets.unshift({ ...b, manualRemoved: true });
+                  removedCount++;
+                } else {
+                  kept.push(b);
+                }
+              });
+              exp.selectedBullets = kept;
+            });
+
+            const origSkillLen = a.rankedSkills.length;
+            a.rankedSkills = a.rankedSkills.filter(s => !s.toLowerCase().includes(needle));
+            removedCount += origSkillLen - a.rankedSkills.length;
+
+            const origCertLen = a.scoredCerts.length;
+            a.scoredCerts = a.scoredCerts.filter(c => !c.name.toLowerCase().includes(needle));
+            removedCount += origCertLen - a.scoredCerts.length;
+
+            if (removedCount) {
+              logs.push(`Removed ${removedCount} matching item${removedCount > 1 ? 's' : ''} for "${quoted[0]}".`);
+              changed += removedCount;
+            } else {
+              logs.push(`No match found for "${quoted[0]}" to remove.`);
+              warnings++;
+            }
+            return;
+          }
+
+          logs.push(`Could not parse: "${clause}". Put exact phrases in quotes.`);
+          warnings++;
+        });
+
+        if (changed > 0) {
+          state.editHistory.push(snapshot);
+          updateUndoButton();
+          renderOutputs(a);
+          document.getElementById('resumeEditCommand').value = '';
+          showToast(`Applied ${changed} edit${changed > 1 ? 's' : ''}`);
+        } else {
+          showToast('No edits applied — check command format');
+        }
+        showEditLog(logs, warnings && !changed ? 'warn' : 'ok');
+      }
+
+      document.getElementById('btnApplyResumeEdit').addEventListener('click', applyResumeEditCommand);
+      document.getElementById('resumeEditCommand').addEventListener('keydown', e => {
+        if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+          e.preventDefault();
+          applyResumeEditCommand();
+        }
+      });
+      document.getElementById('btnUndoResumeEdit').addEventListener('click', () => {
+        if (!state.editHistory.length) return;
+        state.lastAnalysis = JSON.parse(state.editHistory.pop());
+        renderOutputs(state.lastAnalysis);
+        updateUndoButton();
+        showEditLog(['Reverted the last edit.'], 'ok');
+        showToast('Undid last resume edit');
+      });
+
+      // Init
+      state.profile = { ...createEmptyProfile(), ...safeLoad(STORAGE_KEY_PROFILE, {}) };
+      state.savedApps = safeLoad(STORAGE_KEY_APPS, []);
+      renderProfile();
+      renderSavedApps();
+    })();
+  </script>
+</body>
+</html>
